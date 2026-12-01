@@ -25,7 +25,7 @@ async function start(){
   say("homeStatus", "");
   try {
     const me = await api("me", {});
-    $("who").textContent = (me.name || me.email) + (me.group ? " · " + me.group : "") + (me.isAdmin ? " · 관리자" : "");
+    $("who").textContent = (me.name || showId(me.email)) + (me.group ? " · " + me.group : "") + (me.isAdmin ? " · 관리자" : "");
     renderTiles(me.links || []);
     $("admin").hidden = !me.isAdmin;
     if (me.isAdmin) loadAdmin();
@@ -41,7 +41,7 @@ async function loadAdmin(){
   catch (e) { say("admStatus", "관리 정보를 불러오지 못했어요. " + (e.message || ""), true); }
 }
 const HINTS = {
-  members: "메인 앱을 쓸 사람의 이메일을 등록하세요. 등록된 사람은 처음 들어올 때 '비밀번호 만들기'로 비밀번호를 정합니다. 그룹 권한에 더해 개인별로 메뉴를 더 열어 줄 수 있어요.",
+  members: "메인 앱을 쓸 사람의 장학오피스 아이디(또는 이메일)를 등록하세요. 등록된 사람은 처음 들어올 때 '비밀번호 만들기'로 비밀번호를 정합니다. 그룹 권한에 더해 개인별로 메뉴를 더 열어 줄 수 있어요.",
   groups: "그룹마다 보이는 메뉴 버튼을 정하세요. 사람을 그룹에 넣으면 그 그룹의 메뉴가 보여요.",
   links: "메인 화면에 보이는 버튼이에요. 주소는 https:// 로 시작하는 바깥 사이트이거나 이 사이트 안의 /경로 입니다.",
 };
@@ -52,7 +52,7 @@ function renderAdmin(){
   const list = $("admList"); list.replaceChildren();
   const groupName = id => (A.groups.find(g => g.id === id) || {}).name || "그룹 없음";
   const linkTitles = ids => ids.map(id => (A.links.find(l => l.id === id) || {}).title).filter(Boolean).join(", ") || "없음";
-  const rows = tab === "members" ? A.members.map(m => [m.name || m.email, m.email + " · " + groupName(m.group_id) + (m.is_admin ? " · 관리자" : "") + (m.extra_link_ids.length ? " · 추가: " + linkTitles(m.extra_link_ids) : ""), m])
+  const rows = tab === "members" ? A.members.map(m => [m.name || showId(m.email), showId(m.email) + " · " + groupName(m.group_id) + (m.is_admin ? " · 관리자" : "") + (m.extra_link_ids.length ? " · 추가: " + linkTitles(m.extra_link_ids) : ""), m])
     : tab === "groups" ? A.groups.map(g => [g.name, "메뉴: " + linkTitles(g.link_ids) + " · " + A.members.filter(m => m.group_id === g.id).length + "명", g])
     : A.links.map(l => [(l.icon ? l.icon + " " : "") + l.title, l.url, l]);
   if (!rows.length) list.append(el("div", { className: "empty-state", textContent: "아직 없어요. '+ 추가'를 눌러 만드세요." }));
@@ -81,16 +81,16 @@ function openForm(item){
   const f = el("form", { className: "adm-form" });
   let collect;
   if (tab === "members") {
-    const email = el("input", { type: "email", value: item?.email || "", required: true, readOnly: !!item });
+    const email = el("input", { type: "text", value: showId(item?.email), required: true, readOnly: !!item, placeholder: "장학오피스 아이디 (예: 020)", autocapitalize: "off" });
     const name = el("input", { value: item?.name || "", placeholder: "홍길동" });
     const group = el("select"); group.append(el("option", { value: "", textContent: "그룹 없음" }));
     A.groups.forEach(g => group.append(el("option", { value: g.id, textContent: g.name, selected: item?.group_id === g.id })));
     const extra = linkChecks(item?.extra_link_ids || []);
     const adm = el("input", { type: "checkbox", checked: !!item?.is_admin });
-    f.append(field("이메일", email), field("이름", name), field("그룹", group),
+    f.append(field("아이디 (이메일도 가능)", email), field("이름", name), field("그룹", group),
       el("div", { className: "field full" }, el("label", { textContent: "개인별로 더 열어 줄 메뉴" }), extra),
       el("label", { className: "full", style: "display:flex;gap:6px;align-items:center" }, adm, "관리자 (모든 메뉴와 관리 화면)"));
-    collect = () => ["member_save", { email: email.value, name: name.value, group_id: group.value || null, extra_link_ids: checked(extra), is_admin: adm.checked }];
+    collect = () => ["member_save", { email: toLogin(email.value), name: name.value, group_id: group.value || null, extra_link_ids: checked(extra), is_admin: adm.checked }];
   } else if (tab === "groups") {
     const name = el("input", { value: item?.name || "", placeholder: "예: 직원, 거래처", required: true });
     const links = linkChecks(item?.link_ids || []);
