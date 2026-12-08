@@ -446,3 +446,6 @@ tbody tr.talking td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 .req-card .thumb{width:72px;height:72px}
 .req-card .linklist{font-size:12px}
 .topbar-in{max-width:1640px}
+
+/* 날짜 한 줄 */
+#req-table td.date, td.date { white-space: nowrap; }

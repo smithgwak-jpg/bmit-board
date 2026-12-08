@@ -162,8 +162,8 @@ function renderRows() {
       h('td', null, h('span', { class: 'pill st-' + r.status }, r.status)),
       h('td', null, h('span', { class: 'pr pr-' + r.priority }, r.priority)),
       h('td', null, r.requester || '—'),
-      h('td', { class: 'mono' }, r.requested_at || '—'),
-      h('td', { class: 'due mono' + (dd && dd.over ? ' over' : '') }, r.due_at || '—', dd ? h('small', null, dd.t) : null)));
+      h('td', { class: 'mono date' }, r.requested_at || '—'),
+      h('td', { class: 'due mono date' + (dd && dd.over ? ' over' : '') }, r.due_at || '—', dd ? h('small', null, dd.t) : null)));
   }
 }
 
