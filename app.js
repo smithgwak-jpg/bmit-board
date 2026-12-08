@@ -430,7 +430,7 @@ function buildChat(rid, showReq) {
   const cpick = picker('📎 파일·사진', false, true);
   const ta = h('textarea', { class: 'cm-body', rows: 1, placeholder: '메시지 입력', maxlength: 4000,
     oninput: () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 160) + 'px'; },
-    onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } },
+    onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (e.isComposing || e.keyCode === 229 || e.repeat) return; form.requestSubmit(); } },
     onpaste: e => { const fs = pastedImages(e); if (fs.length) { e.preventDefault(); cpick.add(fs); } } });
   const form = dropzone(h('form', { class: 'chat-form', onsubmit: e => { e.preventDefault(); addComment(rid, ta, cpick, form.querySelector('.send')); } },
     cpick.el,
@@ -602,14 +602,16 @@ async function saveReq(hide) {
   } catch (e) { if (btn) { btn.disabled = false; btn.textContent = label; } }
 }
 async function addComment(rid, ta, pick, btn) {
+  if (ta.dataset.sending) return;
   const body = ta.value.trim(); if (!body && !pick.files.length) return;
+  const files = pick.files.slice();
+  ta.dataset.sending = '1'; ta.value = ''; pick.clear(); ta.style.height = 'auto';
   if (btn) { btn.disabled = true; btn.textContent = '올리는 중…'; }
   try {
-    const up = await uploadAll(rid, pick.files);
+    const up = await uploadAll(rid, files);
     await run(sb.from('comments').insert(Object.assign({ request_id: rid, body, images: up.images }, up.files.length ? { files: up.files } : {})), '기록을 남기지 못했습니다');
-    ta.value = ''; pick.clear();
-    ta.style.height = 'auto'; ta.focus();
-  } catch (e) {} finally { if (btn) { btn.disabled = false; btn.textContent = '보내기'; } }
+  } catch (e) { if (!ta.value) ta.value = body; pick.add(files); }
+  finally { delete ta.dataset.sending; ta.focus(); if (btn) { btn.disabled = false; btn.textContent = '보내기'; } }
 }
 
 /* ---------- 수요조사 ---------- */
