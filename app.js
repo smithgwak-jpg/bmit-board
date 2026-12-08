@@ -179,7 +179,7 @@ async function signUrls(paths) {
 function thumbs(paths, onRemove) {
   const box = h('div', { class: 'thumbs' });
   const items = paths.map(p => {
-    const img = h('img', { alt: '첨부 사진', loading: 'lazy' });
+    const img = h('img', { alt: '', loading: 'lazy' });
     const a = h('a', { href: '#', class: 'thumb-link', title: '크게 보기', onclick: ev => { ev.preventDefault(); lightbox(paths, paths.indexOf(p)); } }, img);
     const wrap = h('div', { class: 'thumb' }, a, onRemove ? h('button', { type: 'button', class: 'x', 'aria-label': '사진 빼기', onclick: () => { onRemove(p); wrap.remove(); } }, '×') : null);
     box.append(wrap);
@@ -514,7 +514,7 @@ function renderRoomList(pane) {
     const last = cs.reduce((a, c) => !a || c.created_at > a.created_at ? c : a, null);
     return { r, n: cs.length, last, at: last ? last.created_at : (r.updated_at || r.created_at || ''), unread: unreadCount(r.id) };
   }).filter(x => !roomQuery || (code(x.r.no) + ' ' + x.r.title).toLowerCase().includes(roomQuery.toLowerCase()))
-    .sort((a, b) => (b.unread > 0) - (a.unread > 0) || b.at.localeCompare(a.at));
+    .sort((a, b) => String(b.r.requested_at || '').localeCompare(String(a.r.requested_at || '')) || (b.r.no || 0) - (a.r.no || 0));
   const search = h('input', { type: 'search', class: 'room-search', placeholder: '대화방 검색', value: roomQuery,
     oninput: e => { roomQuery = e.target.value; renderRoomList(pane); } });
   const list = h('div', { class: 'rooms' });
