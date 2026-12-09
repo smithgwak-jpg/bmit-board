@@ -449,3 +449,4 @@ tbody tr.talking td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
 
 /* 날짜 한 줄 */
 #req-table td.date, td.date { white-space: nowrap; }
+td.asg { white-space: nowrap; }

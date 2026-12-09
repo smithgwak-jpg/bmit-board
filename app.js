@@ -149,7 +149,7 @@ function renderRows() {
   const list = [...reqs].sort(byDate).filter(r => (filter === '전체' || r.status === filter) &&
     (!ql || [r.title, r.category, r.requester, r.assignee, code(r.no)].join(' ').toLowerCase().includes(ql)));
   if (!list.length) {
-    tb.append(h('tr', null, h('td', { colspan: 7, class: 'empty' },
+    tb.append(h('tr', null, h('td', { colspan: 8, class: 'empty' },
       !loaded ? '불러오는 중입니다…' : reqs.length ? '조건에 맞는 요청이 없습니다.' : '아직 등록된 요청이 없습니다. "새 요청 등록"으로 첫 건을 올려 주세요.')));
     return;
   }
@@ -162,6 +162,7 @@ function renderRows() {
       h('td', null, h('span', { class: 'pill st-' + r.status }, r.status)),
       h('td', null, h('span', { class: 'pr pr-' + r.priority }, r.priority)),
       h('td', null, r.requester || '—'),
+      h('td', { class: 'asg' }, r.assignee || '—'),
       h('td', { class: 'mono date' }, r.requested_at || '—'),
       h('td', { class: 'due mono date' + (dd && dd.over ? ' over' : '') }, r.due_at || '—', dd ? h('small', null, dd.t) : null)));
   }
