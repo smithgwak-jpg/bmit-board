@@ -158,7 +158,7 @@ function renderRows() {
     const cc = comments.filter(c => c.request_id === r.id).length;
     tb.append(h('tr', { class: [r.hidden ? 'hid' : '', paneMode === 'chat' && paneRids.includes(r.id) && wide() ? 'talking' : ''].join(' ').trim() || null, tabindex: '0', title: '클릭: 상세 · 더블클릭: 대화창', onclick: e => { if (e.detail > 1) return; clearTimeout(rowClickT); rowClickT = setTimeout(() => openReq(r.id), 240); }, ondblclick: e => { clearTimeout(rowClickT); getSelection().removeAllRanges(); talkTo(r.id); }, onkeydown: e => { if (e.key === 'Enter') openReq(r.id); } },
       h('td', { class: 'mono' }, code(r.no)),
-      h('td', null, h('div', { class: 'ttl' }, r.hidden ? h('span', { class: 'hid-tag' }, '임시저장') : null, r.title, needsReply(r) ? replyTag() : null, unreadCount(r.id) ? h('span', { class: 'unread', title: '새 메시지 · 더블클릭하면 대화창' }, unreadCount(r.id)) : null, photoCount(r) ? attachBadge(r) : null), r.category ? h('div', { class: 'cat' }, r.category) : null),
+      h('td', null, h('div', { class: 'ttl' }, r.hidden ? h('span', { class: 'hid-tag' }, '임시저장') : null, r.title, replyTag(r), unreadCount(r.id) ? h('span', { class: 'unread', title: '새 메시지 · 더블클릭하면 대화창' }, unreadCount(r.id)) : null, photoCount(r) ? attachBadge(r) : null), r.category ? h('div', { class: 'cat' }, r.category) : null),
       h('td', null, h('span', { class: 'pill st-' + r.status }, r.status)),
       h('td', null, h('span', { class: 'pr pr-' + r.priority }, r.priority)),
       h('td', null, r.requester || '—'),
@@ -418,14 +418,19 @@ function renderPanel() {
   $('panel').hidden = false; $('scrim').hidden = false;
 }
 const seenKey = rid => 'bmit-seen-' + rid;
-function needsReply(r) {
-  if (!me || r.hidden || r.status === '완료' || r.status === '보류') return false;
+function replyState(r) {
+  if (!me || r.hidden || r.status === '완료' || r.status === '보류') return null;
   const cs = comments.filter(c => c.request_id === r.id);
-  if (!cs.length) return me.side === 'BMIT';
+  if (!cs.length) return me.side === 'BMIT' ? 'need' : 'wait';
   const last = cs.reduce((a, c) => c.created_at > a.created_at ? c : a);
-  return last.side !== me.side;
+  return last.side !== me.side ? 'need' : 'wait';
 }
-function replyTag() { return h('span', { class: 'need-reply', title: '상대편 글에 아직 답하지 않았습니다 · 더블클릭하면 대화창' }, '답변 필요'); }
+function replyTag(r) {
+  const st = replyState(r);
+  if (st === 'need') return h('span', { class: 'need-reply', title: '상대편 글에 아직 답하지 않았습니다 · 더블클릭하면 대화창' }, '답변 필요');
+  if (st === 'wait') return h('span', { class: 'need-reply wait', title: '상대편 답변을 기다리는 중입니다' }, '답변 요청');
+  return null;
+}
 function unreadCount(rid) {
   let seen = ''; try { seen = localStorage.getItem(seenKey(rid)) || ''; } catch (e) {}
   return comments.filter(c => c.request_id === rid && c.author_email !== email && c.created_at > seen).length;
@@ -535,7 +540,7 @@ function renderRoomList(pane) {
     list.append(h('button', { type: 'button', class: 'room' + (r.hidden ? ' hid' : '') + (x.unread ? ' has-unread' : ''), onclick: () => talkTo(r.id), title: code(r.no) + ' ' + r.title },
       h('span', { class: 'avatar st-bg-' + r.status }, h('small', null, 'BM'), String(r.no).padStart(3, '0')),
       h('span', { class: 'room-main' },
-        h('span', { class: 'room-name' }, needsReply(r) ? replyTag() : null, h('b', null, r.title), x.n ? h('span', { class: 'room-n' }, x.n) : null),
+        h('span', { class: 'room-name' }, replyTag(r), h('b', null, r.title), x.n ? h('span', { class: 'room-n' }, x.n) : null),
         h('span', { class: 'room-prev' }, preview)),
       h('span', { class: 'room-side' }, h('span', { class: 'room-time' }, roomTime(x.at)), x.unread ? h('span', { class: 'unread' }, x.unread) : null)));
   }
