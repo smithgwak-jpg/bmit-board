@@ -27,7 +27,11 @@ function h(tag, attrs, ...kids) {
   return e;
 }
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-const code = n => 'BM-' + String(n || 0).padStart(3, '0');
+const code = r => r && typeof r === 'object' ? (r.board === 'in' ? 'JH-' : 'BM-') + String(r.seq || r.no || 0).padStart(3, '0') : 'BM-' + String(r || 0).padStart(3, '0');
+let board = 'bmit';
+const isIn = () => board === 'in';
+const bReqs = () => reqs.filter(r => (r.board || 'bmit') === board);
+const IN_CATS = ['업무 요청', '개발 요청', '자료 요청', '공유·보고', '기타'];
 const isAdmin = () => !!(me && me.is_admin);
 function dday(due, status) {
   if (!due) return null;
@@ -135,7 +139,7 @@ async function run(promise, failMsg) {
 function renderStrip() {
   const s = $('strip'); s.replaceChildren();
   for (const st of ['전체', ...STATUSES]) {
-    const n = st === '전체' ? reqs.length : reqs.filter(r => r.status === st).length;
+    const n = st === '전체' ? bReqs().length : bReqs().filter(r => r.status === st).length;
     s.append(h('button', { 'aria-pressed': String(filter === st), onclick: () => { filter = st; render(); } },
       h('span', { class: 'lab' }, st === '전체' ? null : h('span', { class: 'dot', style: 'background:' + SCOLOR[st] }), st),
       h('span', { class: 'num' }, n)));
@@ -146,18 +150,18 @@ function renderRows() {
   const tb = $('rows'); tb.replaceChildren();
   const ql = query.trim().toLowerCase();
   const byDate = (a, b) => (b.requested_at || '').localeCompare(a.requested_at || '') || (b.no - a.no);
-  const list = [...reqs].sort(byDate).filter(r => (filter === '전체' || r.status === filter) &&
-    (!ql || [r.title, r.category, r.requester, r.assignee, code(r.no)].join(' ').toLowerCase().includes(ql)));
+  const list = bReqs().sort(byDate).filter(r => (filter === '전체' || r.status === filter) &&
+    (!ql || [r.title, r.category, r.requester, r.assignee, code(r)].join(' ').toLowerCase().includes(ql)));
   if (!list.length) {
     tb.append(h('tr', null, h('td', { colspan: 9, class: 'empty' },
-      !loaded ? '불러오는 중입니다…' : reqs.length ? '조건에 맞는 요청이 없습니다.' : '아직 등록된 요청이 없습니다. "새 요청 등록"으로 첫 건을 올려 주세요.')));
+      !loaded ? '불러오는 중입니다…' : bReqs().length ? '조건에 맞는 요청이 없습니다.' : '아직 등록된 요청이 없습니다. "새 요청 등록"으로 첫 건을 올려 주세요.')));
     return;
   }
   for (const r of list) {
     const dd = dday(r.due_at, r.status);
     const cc = comments.filter(c => c.request_id === r.id).length;
     tb.append(h('tr', { class: [r.hidden ? 'hid' : '', paneMode === 'chat' && paneRids.includes(r.id) && wide() ? 'talking' : ''].join(' ').trim() || null, tabindex: '0', title: '클릭: 상세 · 더블클릭: 대화창', onclick: e => { if (e.detail > 1) return; clearTimeout(rowClickT); rowClickT = setTimeout(() => openReq(r.id), 240); }, ondblclick: e => { clearTimeout(rowClickT); getSelection().removeAllRanges(); talkTo(r.id); }, onkeydown: e => { if (e.key === 'Enter') openReq(r.id); } },
-      h('td', { class: 'mono' }, code(r.no)),
+      h('td', { class: 'mono' }, code(r)),
       h('td', null, h('div', { class: 'ttl' }, r.hidden ? h('span', { class: 'hid-tag' }, '임시저장') : null, r.title, replyTag(r), unreadCount(r.id) ? h('span', { class: 'unread', title: '새 메시지 · 더블클릭하면 대화창' }, unreadCount(r.id)) : null, photoCount(r) ? attachBadge(r) : null), r.category ? h('div', { class: 'cat' }, r.category) : null),
       h('td', null, h('span', { class: 'pill st-' + r.status }, r.status)),
       h('td', null, h('span', { class: 'pr pr-' + r.priority }, r.priority)),
@@ -342,8 +346,8 @@ let photoSlots = null, attachSlot = null;
 const field = (label, el) => h('label', { class: 'f' }, label, el);
 const BMIT_STAFF = ['허미라 책임', '함만식 수석'];
 function asgSelect(val) {
-  const names = [...BMIT_STAFF];
-  for (const m of members) if (m.side === 'BMIT' && m.name && !names.some(n => n.startsWith(m.name))) names.push(m.name);
+  const names = isIn() ? [] : [...BMIT_STAFF];
+  for (const m of members) if (m.side === (isIn() ? '우리' : 'BMIT') && m.name && !names.some(n => n.startsWith(m.name))) names.push(m.name);
   if (val && !names.includes(val)) names.push(val);
   const s = h('select', { id: 'p-asg', onchange: () => { dirty = true; } }, h('option', { value: '' }, '미정'));
   for (const n of names) s.append(h('option', { value: n, selected: n === val }, n));
@@ -354,9 +358,10 @@ function openReq(id) { openId = id; creating = false; dirty = false; renderPanel
 function newReq() { openId = null; creating = true; dirty = false; renderPanel(); }
 function closePanel() { openId = null; creating = false; dirty = false; $('panel').hidden = true; $('scrim').hidden = true; }
 function renderPanel() {
-  const blank = { title: '', category: '', status: '요청', priority: '중', requester: myRequester(), assignee: '허미라 책임', requested_at: today(), due_at: '', description: '' };
+  const blank = { board, title: '', category: '', status: '요청', priority: '중', requester: myRequester(), assignee: isIn() ? '' : '허미라 책임', requested_at: today(), due_at: '', description: '' };
   const r = creating ? blank : reqs.find(x => x.id === openId);
   if (!r) { closePanel(); return; }
+  const inB = (r.board || 'bmit') === 'in';
   const slot = (key, title, hint) => {
     const kept = [...(r[key] || [])];
     const pick = picker('사진 추가', true);
@@ -384,9 +389,9 @@ function renderPanel() {
     h('div', { class: 'grid2' },
       field('상태', sel('p-status', STATUSES, r.status)),
       field('우선순위', sel('p-prio', PRIOS, r.priority)),
-      field('분류', inp('p-cat', r.category, 'text', { list: 'cats', placeholder: '기능 개선 / 오류 수정 / 신규 개발' })),
-      field('요청자 (장학문구사)', inp('p-req', r.requester, 'text', { placeholder: '부서 또는 이름' })),
-      field('BMIT 담당', asgSelect(r.assignee)),
+      field('분류', inp('p-cat', r.category, 'text', { list: 'cats', placeholder: inB ? '업무 요청 / 개발 요청 / 자료 요청' : '기능 개선 / 오류 수정 / 신규 개발' })),
+      field(inB ? '요청자' : '요청자 (장학문구사)', inp('p-req', r.requester, 'text', { placeholder: '부서 또는 이름' })),
+      field(inB ? '담당 직원' : 'BMIT 담당', asgSelect(r.assignee)),
       h('div'),
       field('요청일', inp('p-reqat', r.requested_at, 'date')),
       field('기한', inp('p-due', r.due_at, 'date'))),
@@ -395,11 +400,11 @@ function renderPanel() {
     attach.el,
     field('참고 링크 (한 줄에 하나씩)', h('textarea', { id: 'p-links', class: 'links', oninput: () => { dirty = true; }, placeholder: 'https://… 참고 사이트, 기획 문서, 디자인 시안 주소' }, (r.links || []).join('\n'))),
     (r.links || []).length ? h('div', { class: 'linklist' }, r.links.map(u => /^https?:\/\//i.test(u) ? h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, u) : h('span', null, u))) : null,
-    h('datalist', { id: 'cats' }, CATS.map(c => h('option', { value: c }))),
+    h('datalist', { id: 'cats' }, (inB ? IN_CATS : CATS).map(c => h('option', { value: c }))),
     h('div', { class: 'row end' },
       h('div', { class: 'row' },
         h('button', { class: 'btn primary', type: 'submit', 'data-hide': '0' }, creating ? '요청 등록' : r.hidden ? '공개하고 저장' : '변경 저장'),
-        isOurs() ? h('button', { class: 'btn', type: 'submit', 'data-hide': '1', title: '비엠아이티에는 보이지 않게 저장합니다' }, creating || r.hidden ? '임시저장' : '숨기기') : null,
+        isOurs() && !inB ? h('button', { class: 'btn', type: 'submit', 'data-hide': '1', title: '비엠아이티에는 보이지 않게 저장합니다' }, creating || r.hidden ? '임시저장' : '숨기기') : null,
         saveMsg),
       !creating && isAdmin() ? delBtn(r) : null));
   let chatCol = null;
@@ -407,12 +412,12 @@ function renderPanel() {
   if (!creating) {
     if (r.updated_at) body.append(h('div', { class: 'cat' }, '마지막 수정 ' + fmtTime(r.updated_at) + (r.updated_by ? ' · ' + nameOf(r.updated_by) : '')));
     const pc = buildChat(r.id);
-    chatCol = h('section', { class: 'chat-col', 'aria-label': '장학톡' }, h('div', { class: 'chat-head' }, h('b', null, '💬 장학톡'), h('span', { class: 'cat' }, '이 건에 대한 장학문구사 · 비엠아이티 대화')), pc.log, pc.form);
+    chatCol = h('section', { class: 'chat-col', 'aria-label': '장학톡' }, h('div', { class: 'chat-head' }, h('b', null, '💬 장학톡'), h('span', { class: 'cat' }, inB ? '이 건에 대한 사내 대화' : '이 건에 대한 장학문구사 · 비엠아이티 대화')), pc.log, pc.form);
     setTimeout(() => pc.update(true), 0);
   }
   $('panel').replaceChildren(
     h('div', { class: 'p-head' },
-      h('div', { style: 'min-width:0' }, h('div', { class: 'eyebrow mono' }, creating ? '새 요청' : code(r.no)), h('h2', { style: 'font-size:17px' }, creating ? 'BMIT에 새 개발 요청' : r.title)),
+      h('div', { style: 'min-width:0' }, h('div', { class: 'eyebrow mono' }, creating ? '새 요청' : code(r)), h('h2', { style: 'font-size:17px' }, creating ? (inB ? '새 사내 업무 요청' : 'BMIT에 새 개발 요청') : r.title)),
       h('button', { class: 'btn', onclick: closePanel }, '닫기')),
     h('div', { class: 'p-main' + (chatCol ? ' with-chat' : '') }, body, chatCol));
   $('panel').hidden = false; $('scrim').hidden = false;
@@ -421,6 +426,13 @@ const seenKey = rid => 'bmit-seen-' + rid;
 function replyState(r) {
   if (!me || r.hidden || r.status === '완료' || r.status === '보류') return null;
   const cs = comments.filter(c => c.request_id === r.id);
+  if ((r.board || 'bmit') === 'in') {
+    const mine = r.created_by === email, asg = !!(me.name && r.assignee && r.assignee.startsWith(me.name));
+    if (!cs.length) return asg && !mine ? 'need' : mine && r.assignee && !asg ? 'wait' : null;
+    const last = cs.reduce((a, c) => c.created_at > a.created_at ? c : a);
+    if (last.author_email === email) return 'wait';
+    return mine || asg || cs.some(c => c.author_email === email) ? 'need' : null;
+  }
   if (!cs.length) return me.side === 'BMIT' ? 'need' : 'wait';
   const last = cs.reduce((a, c) => c.created_at > a.created_at ? c : a);
   return last.side !== me.side ? 'need' : 'wait';
@@ -494,14 +506,14 @@ const wide = () => window.matchMedia('(min-width:1180px)').matches;
 function lastTalk(rid) { return comments.filter(c => c.request_id === rid).map(c => c.created_at).sort().pop() || ''; }
 function renderPane(force) {
   const pane = $('talk-pane'); if (!pane) return;
-  paneRids = paneRids.filter(id => reqs.some(r => r.id === id));
+  paneRids = paneRids.filter(id => bReqs().some(r => r.id === id));
   if (paneMode === 'list' || !paneRids.length) { paneMode = 'list'; paneWins = []; renderRoomList(pane); return; }
   const same = paneWins.length === paneRids.length && paneWins.every((w, i) => w.rid === paneRids[i] && w.chat.log.isConnected);
-  if (!force && same && pane.querySelector('.talk-win')) { paneWins.forEach(w => { w.chat.update(); const r = reqs.find(x => x.id === w.rid); if (r) w.title.textContent = code(r.no) + ' ' + r.title; }); return; }
+  if (!force && same && pane.querySelector('.talk-win')) { paneWins.forEach(w => { w.chat.update(); const r = reqs.find(x => x.id === w.rid); if (r) w.title.textContent = code(r) + ' ' + r.title; }); return; }
   paneWins = paneRids.map(rid => {
     const r = reqs.find(x => x.id === rid);
     const chat = buildChat(rid, true);
-    const title = h('button', { type: 'button', class: 'win-title', title: '상세 보기', onclick: () => openReq(rid) }, code(r.no) + ' ' + r.title);
+    const title = h('button', { type: 'button', class: 'win-title', title: '상세 보기', onclick: () => openReq(rid) }, code(r) + ' ' + r.title);
     const el = h('div', { class: 'talk-win' + (r.hidden ? ' hid' : '') },
       h('div', { class: 'win-head' }, title, h('button', { type: 'button', class: 'win-x', title: '대화창 닫기', 'aria-label': '대화창 닫기', onclick: () => { paneRids = paneRids.filter(x => x !== rid); renderPane(true); renderRows(); } }, '×')),
       chat.log, chat.form);
@@ -509,7 +521,7 @@ function renderPane(force) {
   });
   pane.replaceChildren(
     h('div', { class: 'pane-top' }, h('button', { type: 'button', class: 'back', onclick: () => { paneMode = 'list'; renderPane(true); renderRows(); } }, '‹ 대화 목록'), h('span', { class: 'cat' }, '최대 ' + MAX_TALKS + '개까지 함께 열려요')),
-    ...(paneWins.length ? paneWins.map(w => w.el) : [h('div', { class: 'chat-empty pane-empty' }, reqs.length ? '목록에서 요청을 더블클릭하면 여기에 대화창이 열립니다.' : '요청을 등록하면 건마다 대화할 수 있습니다.')]));
+    ...(paneWins.length ? paneWins.map(w => w.el) : [h('div', { class: 'chat-empty pane-empty' }, bReqs().length ? '목록에서 요청을 더블클릭하면 여기에 대화창이 열립니다.' : '요청을 등록하면 건마다 대화할 수 있습니다.')]));
   pane.dataset.n = paneWins.length;
   paneWins.forEach(w => w.chat.update(true));
 }
@@ -524,11 +536,11 @@ function roomTime(iso) {
 let roomQuery = '';
 function renderRoomList(pane) {
   const ae = document.activeElement, refocus = ae && ae.classList && ae.classList.contains('room-search') ? ae.selectionStart : -1;
-  const rooms = reqs.map(r => {
+  const rooms = bReqs().map(r => {
     const cs = comments.filter(c => c.request_id === r.id);
     const last = cs.reduce((a, c) => !a || c.created_at > a.created_at ? c : a, null);
     return { r, n: cs.length, last, at: last ? last.created_at : (r.updated_at || r.created_at || ''), unread: unreadCount(r.id) };
-  }).filter(x => !roomQuery || (code(x.r.no) + ' ' + x.r.title).toLowerCase().includes(roomQuery.toLowerCase()))
+  }).filter(x => !roomQuery || (code(x.r) + ' ' + x.r.title).toLowerCase().includes(roomQuery.toLowerCase()))
     .sort((a, b) => String(b.r.requested_at || '').localeCompare(String(a.r.requested_at || '')) || (b.r.no || 0) - (a.r.no || 0));
   const search = h('input', { type: 'search', class: 'room-search', placeholder: '대화방 검색', value: roomQuery,
     oninput: e => { roomQuery = e.target.value; renderRoomList(pane); } });
@@ -537,14 +549,14 @@ function renderRoomList(pane) {
     const r = x.r, L = x.last;
     const preview = !L ? '아직 대화가 없습니다' : (L.side === 'BMIT' || L.author_email !== email ? (L.author_name || '') + ': ' : '나: ') +
       (L.body ? L.body.split('\n')[0] : (L.images || []).length ? '📷 사진' : (L.files || []).length ? '📎 ' + fileName(L.files[0]) : '');
-    list.append(h('button', { type: 'button', class: 'room' + (r.hidden ? ' hid' : '') + (x.unread ? ' has-unread' : ''), onclick: () => talkTo(r.id), title: code(r.no) + ' ' + r.title },
-      h('span', { class: 'avatar st-bg-' + r.status }, h('small', null, 'BM'), String(r.no).padStart(3, '0')),
+    list.append(h('button', { type: 'button', class: 'room' + (r.hidden ? ' hid' : '') + (x.unread ? ' has-unread' : ''), onclick: () => talkTo(r.id), title: code(r) + ' ' + r.title },
+      h('span', { class: 'avatar st-bg-' + r.status }, h('small', null, r.board === 'in' ? 'JH' : 'BM'), String(r.seq || r.no).padStart(3, '0')),
       h('span', { class: 'room-main' },
         h('span', { class: 'room-name' }, replyTag(r), h('b', null, r.title), x.n ? h('span', { class: 'room-n' }, x.n) : null),
         h('span', { class: 'room-prev' }, preview)),
       h('span', { class: 'room-side' }, h('span', { class: 'room-time' }, roomTime(x.at)), x.unread ? h('span', { class: 'unread' }, x.unread) : null)));
   }
-  if (!rooms.length) list.append(h('div', { class: 'chat-empty pane-empty' }, reqs.length ? '검색 결과가 없습니다.' : '요청을 등록하면 건마다 대화방이 생깁니다.'));
+  if (!rooms.length) list.append(h('div', { class: 'chat-empty pane-empty' }, bReqs().length ? '검색 결과가 없습니다.' : '요청을 등록하면 건마다 대화방이 생깁니다.'));
   pane.replaceChildren(h('div', { class: 'pane-top' }, h('b', null, '💬 장학톡'), h('span', { class: 'cat' }, '요청마다 대화방이 하나씩 있어요')), h('div', { class: 'room-search-wrap' }, search), list);
   pane.dataset.n = 0;
   if (refocus >= 0) { search.focus(); search.setSelectionRange(refocus, refocus); }
@@ -564,7 +576,7 @@ function reqCard(r) {
   const descEl = desc ? h('div', { class: 'rc-desc' + (long ? ' clamp' : '') }, desc) : h('div', { class: 'rc-desc cat' }, '상세 내용 없음');
   const more = long ? h('button', { type: 'button', class: 'linkbtn rc-more', onclick: () => { descEl.classList.toggle('clamp'); more.textContent = descEl.classList.contains('clamp') ? '더보기' : '접기'; } }, '더보기') : null;
   return h('div', { class: 'req-card' },
-    h('div', { class: 'rc-top' }, h('span', { class: 'pill st-' + r.status }, r.status), h('span', { class: 'rc-code' }, code(r.no)), h('span', { class: 'pr pr-' + r.priority }, '우선 ' + r.priority)),
+    h('div', { class: 'rc-top' }, h('span', { class: 'pill st-' + r.status }, r.status), h('span', { class: 'rc-code' }, code(r)), h('span', { class: 'pr pr-' + r.priority }, '우선 ' + r.priority)),
     h('div', { class: 'rc-title' }, r.title),
     h('div', { class: 'rc-meta' }, [r.requester && '요청 ' + r.requester, r.assignee && '담당 ' + r.assignee, r.requested_at && '요청일 ' + r.requested_at, r.due_at && '기한 ' + r.due_at + (dd ? ' (' + dd.t + ')' : '')].filter(Boolean).join(' · ')),
     descEl, more,
@@ -602,7 +614,7 @@ async function saveReq(hide) {
   try {
     let id = openId;
     if (creating) {
-      const rows = await run(sb.from('requests').insert(data).select(), '등록하지 못했습니다');
+      const rows = await run(sb.from('requests').insert(Object.assign({ board }, data)).select(), '등록하지 못했습니다');
       id = rows[0].id; reqs = [rows[0], ...reqs]; creating = false; openId = id;
     }
     const upd = {};
@@ -643,7 +655,7 @@ function renderSurvey() {
       h('button', { class: 'vote', 'aria-pressed': String(mine), onclick: () => toggleVote(it.id, mine), title: voters.join(', ') || '필요하다고 표시' },
         h('span', { class: 'n' }, cnt(it.id)), h('span', { class: 'l' }, '필요해요')),
       h('div', { style: 'min-width:0' }, h('div', { class: 'ttl' }, it.title), it.description ? h('div', null, it.description) : null,
-        h('div', { class: 'sv-meta' }, nameOf(it.created_by) + ' · ' + it.created_at.slice(0, 10), conv ? ' · 요청 ' + code(conv.no) + '로 전환됨' : '')),
+        h('div', { class: 'sv-meta' }, nameOf(it.created_by) + ' · ' + it.created_at.slice(0, 10), conv ? ' · 요청 ' + code(conv) + '로 전환됨' : '')),
       h('div', { class: 'sv-actions' },
         conv ? h('button', { class: 'btn', onclick: () => { showTab('req'); openReq(conv.id); } }, '요청 보기')
           : h('button', { class: 'btn', onclick: () => convert(it) }, '요청으로 전환'),
@@ -689,16 +701,26 @@ $('mem-form').addEventListener('submit', async e => {
 /* ---------- 공통 ---------- */
 function render() {
   renderStrip(); renderRows(); renderSurvey(); renderMembers();
-  $('cnt-req').textContent = reqs.length; $('cnt-sv').textContent = items.length; $('cnt-mem').textContent = members.length;
+  $('cnt-req').textContent = reqs.filter(r => (r.board || 'bmit') === 'bmit').length; $('cnt-in').textContent = reqs.filter(r => r.board === 'in').length; $('tab-in').hidden = !isOurs(); $('cnt-sv').textContent = items.length; $('cnt-mem').textContent = members.length;
   $('tab-mem').hidden = !isAdmin();
   if (!$('panel').hidden && !creating && !dirty && !$('panel').contains(document.activeElement)) renderPanel();
   updateChats(); renderPane();
 }
 function showTab(t) {
-  for (const k of ['req', 'sv', 'mem']) { $('tab-' + k).setAttribute('aria-selected', String(k === t)); $('view-' + k).hidden = k !== t; }
+  if (t === 'in' && !isOurs()) t = 'req';
+  for (const k of ['req', 'in', 'sv', 'mem']) $('tab-' + k).setAttribute('aria-selected', String(k === t));
+  for (const k of ['req', 'sv', 'mem']) $('view-' + k).hidden = k !== (t === 'in' ? 'req' : t);
+  const nb = t === 'in' ? 'in' : 'bmit';
+  if (nb !== board) { board = nb; filter = '전체'; paneRids = []; paneMode = 'list'; closePanel(); }
+  $('th-asg').textContent = isIn() ? '담당' : 'BMIT 담당';
+  $('new-req').textContent = isIn() ? '새 업무 등록' : '새 요청 등록';
+  $('pg-title').textContent = isIn() ? '사내 업무 현황' : '비엠아이티 개발협의 현황';
+  $('pg-sub').textContent = isIn() ? '장학문구사 직원끼리 주고받는 업무 요청, 개발 요청, 진행 상황 (비엠아이티에는 보이지 않음)' : '장학문구사 · 비엠아이티 개발 요청, 진행 상황, 협의 기록';
   try { localStorage.setItem('bmit-tab', t); } catch (e) {}
+  if (loaded) render();
 }
 $('tab-req').onclick = () => showTab('req');
+$('tab-in').onclick = () => showTab('in');
 $('tab-sv').onclick = () => showTab('sv');
 $('tab-mem').onclick = () => showTab('mem');
 $('q').addEventListener('input', e => { query = e.target.value; renderRows(); });

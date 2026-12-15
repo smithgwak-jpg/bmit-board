@@ -6,7 +6,7 @@
 <title>비엠아이티 개발협의 현황</title>
 <meta name="robots" content="noindex,nofollow">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=28">
+<link rel="stylesheet" href="style.css?v=29">
 </head>
 <body>
 
@@ -39,12 +39,13 @@
   </header>
   <div class="wrap">
   <div class="pagehead">
-    <h1>비엠아이티 개발협의 현황</h1>
-    <p>장학문구사 · 비엠아이티 개발 요청, 진행 상황, 협의 기록</p>
+    <h1 id="pg-title">비엠아이티 개발협의 현황</h1>
+    <p id="pg-sub">장학문구사 · 비엠아이티 개발 요청, 진행 상황, 협의 기록</p>
   </div>
   <div class="notice" id="notice" hidden></div>
   <nav class="tabs" role="tablist">
-    <button role="tab" id="tab-req" aria-selected="true">요청 현황<span class="cnt" id="cnt-req">0</span></button>
+    <button role="tab" id="tab-req" aria-selected="true">비엠아이티 개발<span class="cnt" id="cnt-req">0</span></button>
+    <button role="tab" id="tab-in" aria-selected="false" hidden>사내 업무<span class="cnt" id="cnt-in">0</span></button>
     <button role="tab" id="tab-sv" aria-selected="false">수요조사<span class="cnt" id="cnt-sv">0</span></button>
     <button role="tab" id="tab-mem" aria-selected="false" hidden>참여자<span class="cnt" id="cnt-mem">0</span></button>
   </nav>
@@ -59,7 +60,7 @@
       </div>
       <div class="tablebox">
         <table>
-          <thead><tr><th>번호</th><th>요청 내용</th><th>상태</th><th>우선순위</th><th>요청자</th><th>등록자</th><th>BMIT 담당</th><th>요청일</th><th>기한</th></tr></thead>
+          <thead><tr><th>번호</th><th>요청 내용</th><th>상태</th><th>우선순위</th><th>요청자</th><th>등록자</th><th id="th-asg">BMIT 담당</th><th>요청일</th><th>기한</th></tr></thead>
           <tbody id="rows"></tbody>
         </table>
       </div>
@@ -106,7 +107,7 @@
 <aside class="panel" id="panel" hidden aria-label="요청 상세"></aside>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js"></script>
-<script src="config.js?v=28"></script>
-<script src="app.js?v=28"></script>
+<script src="config.js?v=29"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>
