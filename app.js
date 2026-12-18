@@ -102,6 +102,14 @@ $('login-form').addEventListener('submit', async e => {
   } finally { $('l-submit').disabled = false; }
 });
 $('logout').onclick = async () => { await sb.auth.signOut(); };
+// 12/18 분양몰 진행 관리(장학통 서버) 바로가기: 이 사이트 로그인 표를 주소 # 뒤에 실어 보내면 그쪽 서버가 확인하고 바로 들어감 (# 뒤는 서버 기록에 안 남음)
+$('go-mall').onclick = async () => {
+  const w = window.open('about:blank', '_blank');
+  let t = '';
+  try { const { data } = await sb.auth.getSession(); t = (data && data.session && data.session.access_token) || ''; } catch (e) {}
+  const url = 'https://talk.janghaktalk.com/mall/staff' + (t ? '#sb=' + encodeURIComponent(t) : '');
+  if (w) { w.opener = null; w.location.href = url; } else { location.href = url; }
+};
 
 /* ---------- 데이터 ---------- */
 async function loadAll() {
