@@ -170,13 +170,13 @@ function renderRows() {
     const cc = comments.filter(c => c.request_id === r.id).length;
     tb.append(h('tr', { class: [r.hidden ? 'hid' : '', paneMode === 'chat' && paneRids.includes(r.id) && wide() ? 'talking' : ''].join(' ').trim() || null, tabindex: '0', title: '클릭: 상세 · 더블클릭: 대화창', onclick: e => { if (e.detail > 1) return; clearTimeout(rowClickT); rowClickT = setTimeout(() => openReq(r.id), 240); }, ondblclick: e => { clearTimeout(rowClickT); getSelection().removeAllRanges(); talkTo(r.id); }, onkeydown: e => { if (e.key === 'Enter') openReq(r.id); } },
       h('td', { class: 'mono' }, code(r)),
+      h('td', { class: 'mono date' }, r.requested_at || '—'),
       h('td', null, h('div', { class: 'ttl' }, r.hidden ? h('span', { class: 'hid-tag' }, '임시저장') : null, r.title, replyTag(r), unreadCount(r.id) ? h('span', { class: 'unread', title: '새 메시지 · 더블클릭하면 대화창' }, unreadCount(r.id)) : null, photoCount(r) ? attachBadge(r) : null), r.category ? h('div', { class: 'cat' }, r.category) : null),
       h('td', null, h('span', { class: 'pill st-' + r.status }, r.status)),
       h('td', null, h('span', { class: 'pr pr-' + r.priority }, r.priority)),
       h('td', null, r.requester || '—'),
       h('td', { class: 'asg' }, r.created_by ? nameOf(r.created_by) : '—'),
       h('td', { class: 'asg' }, r.assignee || '—'),
-      h('td', { class: 'mono date' }, r.requested_at || '—'),
       h('td', { class: 'due mono date' + (dd && dd.over ? ' over' : '') }, r.due_at || '—', dd ? h('small', null, dd.t) : null)));
   }
 }
