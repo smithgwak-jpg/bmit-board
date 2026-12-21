@@ -41,6 +41,7 @@ function dday(due, status) {
   return d > 0 ? { t: 'D-' + d, over: false } : { t: (-d) + '일 지남', over: true };
 }
 function fmtTime(iso) { const d = new Date(iso); if (isNaN(d)) return ''; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+const ymd = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 let toastTimer = null;
 function toast(msg, bad) {
   let t = $('toast');
@@ -161,7 +162,7 @@ function renderRows() {
   const list = bReqs().sort(byDate).filter(r => (filter === '전체' || r.status === filter) &&
     (!ql || [r.title, r.category, r.requester, r.assignee, code(r)].join(' ').toLowerCase().includes(ql)));
   if (!list.length) {
-    tb.append(h('tr', null, h('td', { colspan: 9, class: 'empty' },
+    tb.append(h('tr', null, h('td', { colspan: 10, class: 'empty' },
       !loaded ? '불러오는 중입니다…' : bReqs().length ? '조건에 맞는 요청이 없습니다.' : '아직 등록된 요청이 없습니다. "새 요청 등록"으로 첫 건을 올려 주세요.')));
     return;
   }
@@ -171,6 +172,7 @@ function renderRows() {
     tb.append(h('tr', { class: [r.hidden ? 'hid' : '', paneMode === 'chat' && paneRids.includes(r.id) && wide() ? 'talking' : ''].join(' ').trim() || null, tabindex: '0', title: '클릭: 상세 · 더블클릭: 대화창', onclick: e => { if (e.detail > 1) return; clearTimeout(rowClickT); rowClickT = setTimeout(() => openReq(r.id), 240); }, ondblclick: e => { clearTimeout(rowClickT); getSelection().removeAllRanges(); talkTo(r.id); }, onkeydown: e => { if (e.key === 'Enter') openReq(r.id); } },
       h('td', { class: 'mono no', title: code(r) }, String(r.seq || r.no || '')),
       h('td', { class: 'mono date' }, r.requested_at || '—'),
+      h('td', { class: 'mono date', title: r.updated_at ? '마지막 수정 ' + fmtTime(r.updated_at) + (r.updated_by ? ' · ' + nameOf(r.updated_by) : '') : null }, r.updated_at ? ymd(r.updated_at) : '—'),
       h('td', null, h('div', { class: 'ttl' }, r.hidden ? h('span', { class: 'hid-tag' }, '임시저장') : null, r.title, replyTag(r), unreadCount(r.id) ? h('span', { class: 'unread', title: '새 메시지 · 더블클릭하면 대화창' }, unreadCount(r.id)) : null, photoCount(r) ? attachBadge(r) : null), r.category ? h('div', { class: 'cat' }, r.category) : null),
       h('td', null, h('span', { class: 'pill st-' + r.status }, r.status)),
       h('td', null, h('span', { class: 'pr pr-' + r.priority }, r.priority)),
