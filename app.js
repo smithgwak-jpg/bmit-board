@@ -42,6 +42,13 @@ function dday(due, status) {
 }
 function fmtTime(iso) { const d = new Date(iso); if (isNaN(d)) return ''; return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
 const ymd = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+function lastAct(r) {
+  const lc = comments.filter(c => c.request_id === r.id).reduce((a, c) => !a || c.created_at > a.created_at ? c : a, null);
+  const useC = lc && (!r.updated_at || lc.created_at > r.updated_at);
+  const at = useC ? lc.created_at : r.updated_at;
+  const tip = !at ? null : useC ? '마지막 대화 ' + fmtTime(at) + ' · ' + (lc.author_name || lc.author_email) : '마지막 수정 ' + fmtTime(at) + (r.updated_by ? ' · ' + nameOf(r.updated_by) : '');
+  return h('td', { class: 'mono date', title: tip }, at ? ymd(at) : '—');
+}
 let toastTimer = null;
 function toast(msg, bad) {
   let t = $('toast');
@@ -172,7 +179,7 @@ function renderRows() {
     tb.append(h('tr', { class: [r.hidden ? 'hid' : '', paneMode === 'chat' && paneRids.includes(r.id) && wide() ? 'talking' : ''].join(' ').trim() || null, tabindex: '0', title: '클릭: 상세 · 더블클릭: 대화창', onclick: e => { if (e.detail > 1) return; clearTimeout(rowClickT); rowClickT = setTimeout(() => openReq(r.id), 240); }, ondblclick: e => { clearTimeout(rowClickT); getSelection().removeAllRanges(); talkTo(r.id); }, onkeydown: e => { if (e.key === 'Enter') openReq(r.id); } },
       h('td', { class: 'mono no', title: code(r) }, String(r.seq || r.no || '')),
       h('td', { class: 'mono date' }, r.requested_at || '—'),
-      h('td', { class: 'mono date', title: r.updated_at ? '마지막 수정 ' + fmtTime(r.updated_at) + (r.updated_by ? ' · ' + nameOf(r.updated_by) : '') : null }, r.updated_at ? ymd(r.updated_at) : '—'),
+      lastAct(r),
       h('td', null, h('div', { class: 'ttl' }, r.hidden ? h('span', { class: 'hid-tag' }, '임시저장') : null, r.title, replyTag(r), unreadCount(r.id) ? h('span', { class: 'unread', title: '새 메시지 · 더블클릭하면 대화창' }, unreadCount(r.id)) : null, photoCount(r) ? attachBadge(r) : null), r.category ? h('div', { class: 'cat' }, r.category) : null),
       h('td', null, h('span', { class: 'pill st-' + r.status }, r.status)),
       h('td', null, h('span', { class: 'pr pr-' + r.priority }, r.priority)),
