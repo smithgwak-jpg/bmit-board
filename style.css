@@ -454,3 +454,22 @@ td.asg { white-space: nowrap; }
 .room-name .need-reply{flex:none}
 .need-reply.wait{border-color:#00467f;color:#00467f;background:#eef4fa}
 td.no{text-align:center}
+/* 우리 편 글은 오른쪽 (내 글 남색, 같은 회사 동료 연한 남색) */
+.msg.mine-side{align-self:flex-end;align-items:flex-end}
+.msg.mine-side .who{margin:0 2px 3px 0}
+.msg.mine-side .line{flex-direction:row-reverse}
+.msg.mine-side .bubble{background:#dfeaf5;border-color:#a9c3dd;border-radius:12px 2px 12px 12px}
+.msg.bmit:not(.mine):not(.mine-side) .bubble{background:#fff}
+/* 우리 편 말풍선 노랑 */
+.msg.mine .bubble{background:#fee500;border-color:#e6cf00;color:#191919}
+.msg.mine-side .bubble{background:#fff6b3;border-color:#eadb73;color:#191919}
+.msg.mine .bubble .file{background:rgba(255,255,255,.85)}
+/* 카카오톡 느낌: 하늘색 바탕, 테두리 없는 말풍선 */
+.chat{background:#bacee0}
+.chat .bubble{border:0;box-shadow:none;border-radius:4px 14px 14px 14px}
+.chat .msg.mine .bubble,.chat .msg.mine-side .bubble{border-radius:14px 4px 14px 14px}
+.chat .msg.bmit:not(.mine):not(.mine-side) .bubble,.chat .msg.ours:not(.mine):not(.mine-side) .bubble{background:#fff}
+.chat .msg .who{color:#2b2b2b}
+.chat .side-info .time{color:#4a5a6a}
+.chat .chat-day span{background:rgba(0,0,0,.12);color:#fff;border:0}
+.chat-col .chat,.talk-win .chat{background:#bacee0}

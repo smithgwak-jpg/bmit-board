@@ -499,7 +499,8 @@ function buildChat(rid, showReq) {
       if (dd !== day) { day = dd; log.append(h('div', { class: 'chat-day' }, h('span', null, dd))); }
       const mine = c.author_email === email;
       const time = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-      log.append(h('div', { class: 'msg' + (mine ? ' mine' : '') + (c.side === 'BMIT' ? ' bmit' : ' ours') },
+      const right = mine || (r && (r.board || 'bmit') === 'bmit' && c.side === me.side);
+      log.append(h('div', { class: 'msg' + (mine ? ' mine' : right ? ' mine-side' : '') + (c.side === 'BMIT' ? ' bmit' : ' ours') },
         mine ? null : h('div', { class: 'who' }, h('b', null, c.author_name || c.author_email), ' ', h('span', null, orgLabel(c.side, c.author_team))),
         h('div', { class: 'line' },
           h('div', { class: 'bubble' },
