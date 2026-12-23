@@ -50,6 +50,7 @@ function lastAct(r) {
   return h('td', { class: 'mono date', title: tip }, at ? ymd(at) : '—');
 }
 const isClosed = r => r.status === '완료' || /^\s*[\[(]?\s*취소/.test(r.title || '') ? 2 : r.status === '보류' ? 1 : 0;
+const needFirst = r => replyState(r) === 'need' ? 0 : 1;
 let toastTimer = null;
 function toast(msg, bad) {
   let t = $('toast');
@@ -166,7 +167,7 @@ let rowClickT = null;
 function renderRows() {
   const tb = $('rows'); tb.replaceChildren();
   const ql = query.trim().toLowerCase();
-  const byDate = (a, b) => isClosed(a) - isClosed(b) || (b.requested_at || '').localeCompare(a.requested_at || '') || (b.no - a.no);
+  const byDate = (a, b) => isClosed(a) - isClosed(b) || needFirst(a) - needFirst(b) || (b.requested_at || '').localeCompare(a.requested_at || '') || (b.no - a.no);
   const list = bReqs().sort(byDate).filter(r => (filter === '전체' || r.status === filter) &&
     (!ql || [r.title, r.category, r.requester, r.assignee, code(r)].join(' ').toLowerCase().includes(ql)));
   if (!list.length) {
@@ -560,7 +561,7 @@ function renderRoomList(pane) {
     const last = cs.reduce((a, c) => !a || c.created_at > a.created_at ? c : a, null);
     return { r, n: cs.length, last, at: last ? last.created_at : (r.updated_at || r.created_at || ''), unread: unreadCount(r.id) };
   }).filter(x => !roomQuery || (code(x.r) + ' ' + x.r.title).toLowerCase().includes(roomQuery.toLowerCase()))
-    .sort((a, b) => isClosed(a.r) - isClosed(b.r) || String(b.r.requested_at || '').localeCompare(String(a.r.requested_at || '')) || (b.r.no || 0) - (a.r.no || 0));
+    .sort((a, b) => isClosed(a.r) - isClosed(b.r) || needFirst(a.r) - needFirst(b.r) || String(b.r.requested_at || '').localeCompare(String(a.r.requested_at || '')) || (b.r.no || 0) - (a.r.no || 0));
   const search = h('input', { type: 'search', class: 'room-search', placeholder: '대화방 검색', value: roomQuery,
     oninput: e => { roomQuery = e.target.value; renderRoomList(pane); } });
   const list = h('div', { class: 'rooms' });
